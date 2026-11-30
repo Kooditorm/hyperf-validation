@@ -6,6 +6,7 @@ namespace Kooditorm\Hyperf\Validation\Aspect;
 use Hyperf\Di\Annotation\Aspect;
 use Hyperf\Di\Aop\AbstractAspect;
 use Hyperf\Di\Aop\ProceedingJoinPoint;
+use Hyperf\Di\Exception\Exception;
 use Kooditorm\Hyperf\Validation\Annotation\Valid;
 use Kooditorm\Hyperf\Validation\Annotation\Validated;
 use Kooditorm\Hyperf\Validation\Annotation\ValidatorAnnotation;
@@ -15,6 +16,7 @@ use Hyperf\Validation\Contract\ValidatorFactoryInterface;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionException;
+use ReflectionNamedType;
 
 
 #[Aspect]
@@ -45,7 +47,7 @@ class ValidatorAspect extends AbstractAspect
     /**
      * @param ProceedingJoinPoint $proceedingJoinPoint
      * @return mixed
-     * @throws \Hyperf\Di\Exception\Exception
+     * @throws Exception
      */
     public function process(ProceedingJoinPoint $proceedingJoinPoint): mixed
     {
@@ -91,7 +93,7 @@ class ValidatorAspect extends AbstractAspect
             $type = $property->getType();
 
             //只支持单一类型自动验证
-            if ($type instanceof \ReflectionNamedType && in_array($type->getName(), $this->allowType, true)) {
+            if ($type instanceof ReflectionNamedType && in_array($type->getName(), $this->allowType, true)) {
                 $typeName = $this->trans[$type->getName()] ?? $type->getName();
                 $rules[$propertyName][] = $typeName;
 
