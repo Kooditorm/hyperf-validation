@@ -11,6 +11,7 @@ use Psr\Http\Message\MessageInterface;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 use Hyperf\ExceptionHandler\Annotation\ExceptionHandler as RegisterHandler;
+use function Hyperf\Config\config;
 
 #[RegisterHandler(server: 'http')]
 class ValidateExceptionHandler extends ExceptionHandler
@@ -28,6 +29,6 @@ class ValidateExceptionHandler extends ExceptionHandler
 
     public function isValid(Throwable $throwable): bool
     {
-        return true;
+        return config('validation.exception_handler.enable', false);
     }
 }

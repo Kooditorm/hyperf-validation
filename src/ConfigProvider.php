@@ -16,6 +16,14 @@ class ConfigProvider
                     ]
                 ]
             ],
+            'publish' => [
+                [
+                    'id' => 'config',
+                    'description' => 'The config for Kooditorm/hyperf-validation package.',
+                    'source' => __DIR__ . '/../publish/validation.php',
+                    'destination' => BASE_PATH . '/config/autoload/validation.php',
+                ],
+            ],
         ];
     }
 }
