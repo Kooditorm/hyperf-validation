@@ -8,7 +8,7 @@ use Hyperf\Stringable\StrCache;
 
 abstract class ValidatorAnnotation extends AbstractAnnotation
 {
-    public function __construct(public string $message = '', public string $title = '')
+    public function __construct(public string $message = '')
     {
     }
 
