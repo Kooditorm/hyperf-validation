@@ -8,6 +8,12 @@
 composer require kooditorm/hyperf-validation
 ```
 
+如需调整异常处理开关，发布配置文件：
+
+```bash
+php bin/hyperf.php vendor:publish kooditorm/hyperf-validation
+```
+
 ## 特性
 
 - 🚀 基于 PHP8.1+ 属性注解
@@ -335,44 +341,75 @@ class RegisterRequest
 
 ## 异常处理
 
-验证失败会抛出 `ValidationException` 异常，默认状态码为 422。
+验证失败会抛出 `ValidationException`，其 `code` 默认为 `422`。这里的 `code` 是异常/响应体中的业务码，不是 HTTP 状态码；启用包内异常处理器时，HTTP 状态码为 `200`。
+
+### 配置开关
+
+包内异常处理器默认关闭。发布配置后，按需开启：
+
+```php
+// config/autoload/validation.php
+return [
+    'exception_handler' => [
+        'enable' => false,
+        'status_code' => 422,
+    ],
+];
+```
+
+- `enable`：是否启用包内 `ValidateExceptionHandler`。默认 `false`，关闭时由应用自行处理异常。
+- `status_code`：写入 `ValidationException::getCode()`，最终作为 JSON 响应体中的 `code`；不会改变 HTTP 状态码。
+
+开启后，`ValidationException` 的响应格式如下：
+
+```json
+{
+  "code": 422,
+  "message": "验证失败提示"
+}
+```
+
+> 注意：包内处理器的 `isValid()` 只读取 `enable` 开关，`handle()` 仅处理 `ValidationException`，其他异常会原样返回。若需要更精细的异常分流，请使用自定义异常处理器。
 
 ### 自定义异常处理器
 
-包内已提供默认的异常处理器 `ValidateExceptionHandler`，如需自定义：
+如需自定义 HTTP 状态或响应结构，请保持 `enable` 为 `false`，然后在应用中定义自己的处理器。注意使用应用自己的命名空间，不要复用包内类名。
 
 ```php
 <?php
 declare(strict_types=1);
 
-namespace Kooditorm\Hyperf\Validation\Exception\Handler;
+namespace App\Exception\Handler;
 
 use Hyperf\Codec\Json;
+use Hyperf\ExceptionHandler\Annotation\ExceptionHandler as RegisterHandler;
 use Hyperf\ExceptionHandler\ExceptionHandler;
 use Hyperf\HttpMessage\Stream\SwooleStream;
 use Kooditorm\Hyperf\Validation\Exception\ValidationException;
 use Psr\Http\Message\MessageInterface;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
-use Hyperf\ExceptionHandler\Annotation\ExceptionHandler as RegisterHandler;
 
 #[RegisterHandler(server: 'http')]
-class ValidateExceptionHandler extends ExceptionHandler
+class ValidationExceptionHandler extends ExceptionHandler
 {
     public function handle(Throwable $throwable, ResponseInterface $response): MessageInterface|ResponseInterface
     {
-        if ($throwable instanceof ValidationException) {
-            return $response->withStatus(200)->withHeader('Content-Type', 'application/json')->withBody(new SwooleStream(Json::encode([
-                'code' => $throwable->getCode(),
-                'message' => $throwable->getMessage()
-            ])));
+        if (! $throwable instanceof ValidationException) {
+            return $response;
         }
-        return $response;
+
+        return $response->withStatus(200)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody(new SwooleStream(Json::encode([
+                'code' => $throwable->getCode(),
+                'message' => $throwable->getMessage(),
+            ])));
     }
 
     public function isValid(Throwable $throwable): bool
     {
-        return true;
+        return $throwable instanceof ValidationException;
     }
 }
 ```
